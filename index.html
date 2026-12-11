@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Heyden vs Germin — Funkin' Showdown</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Custom Typography & Funkin' Aesthetics */
+    :root {
+      --bg-dark: #090714;
+      --panel-bg: rgba(17, 13, 36, 0.86);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --neon-pink: #ff2a85;
+      --neon-cyan: #00f0ff;
+      --neon-lime: #8be32c;
+      --neon-amber: #ffae00;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: #ffffff;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .font-funkin {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Funky tactile buttons */
+    .funkin-btn {
+      position: relative;
+      border-radius: 14px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease, box-shadow 120ms ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .funkin-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    .funkin-btn:active {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    .btn-primary-funkin {
+      background: linear-gradient(135deg, #ff2a85 0%, #ff6b2b 52%, #ffd000 100%);
+      color: #0b0718;
+      box-shadow: 0 5px 0 #8c1249, 0 12px 26px rgba(255, 42, 133, 0.42);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+    }
+
+    .btn-primary-funkin:active {
+      box-shadow: 0 2px 0 #8c1249, 0 6px 14px rgba(255, 42, 133, 0.35);
+    }
+
+    .btn-secondary-funkin {
+      background: linear-gradient(180deg, rgba(44, 34, 88, 0.92), rgba(24, 18, 52, 0.95));
+      color: #f4f3ff;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 4px 0 rgba(10, 7, 26, 0.9);
+    }
+
+    .btn-secondary-funkin:active {
+      box-shadow: 0 1px 0 rgba(10, 7, 26, 0.9);
+    }
+
+    .btn-active-pill {
+      background: linear-gradient(135deg, #00f0ff, #4776ff);
+      color: #070918;
+      border-color: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 3px 0 #14368a, 0 0 16px rgba(0, 240, 255, 0.4);
+    }
+
+    /* Mobile / Touch Lane Pad Styling */
+    .touch-pad {
+      touch-action: none;
+      transition: transform 70ms ease, background 70ms ease, box-shadow 70ms ease;
+    }
+
+    .touch-pad.is-pressed {
+      transform: scale(0.93) translateY(2px);
+    }
+
+    @keyframes popJudgment {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.65) rotate(-4deg); }
+      25% { opacity: 1; transform: translate(-50%, -50%) scale(1.14) rotate(2deg); }
+      75% { opacity: 1; transform: translate(-50%, -62%) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(-50%, -82%) scale(0.92) rotate(0deg); }
+    }
+
+    .judgment-anim {
+      animation: popJudgment 520ms cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+  </style>
+</head>
+<body>
+  <!-- Root Application Wrapper -->
+  <div id="app" class="relative w-full h-full flex flex-col overflow-hidden bg-[#090714]">
+
+    <!-- Main Full-Viewport Stage & Rhythm Canvas -->
+    <canvas id="gameCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+
+    <!-- ===================================================================== -->
+    <!-- TOP BAR: Shared Status / Audio / Pause / Preview Switch              -->
+    <!-- ===================================================================== -->
+    <header id="topBar" class="relative z-20 flex items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-3 pointer-events-none">
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#120e28]/85 border border-white/15 backdrop-blur-md shadow-lg">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#8be32c] shadow-[0_0_8px_#8be32c]"></span>
+          <span class="font-funkin font-bold text-sm sm:text-base tracking-wide text-white">
+            HEYDEN <span class="text-[#ff2a85]">VS</span> GERMIN
+          </span>
+        </div>
+        <span id="modeBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/35">
+          Preview Mode
+        </span>
+      </div>
+
+      <!-- Right Utility Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+        <button id="btnAudioToggle" type="button" aria-label="Toggle Sound" class="funkin-btn btn-secondary-funkin px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm flex items-center gap-1.5">
+          <span id="audioIcon">🔊</span>
+          <span id="audioLabel" class="hidden md:inline">Sound On</span>
+        </button>
+
+        <button id="btnTopPreview" type="button" class="hidden funkin-btn btn-secondary-funkin px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm flex items-center gap-1.5">
+          <span>👁️</span>
+          <span>Preview</span>
+        </button>
+
+        <button id="btnPauseBattle" type="button" class="hidden funkin-btn btn-secondary-funkin px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm flex items-center gap-1.5">
+          <span>⏸️</span>
+          <span class="hidden sm:inline">Pause</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- BATTLE HUD OVERLAY (Visible during active rhythm gameplay)           -->
+    <!-- ===================================================================== -->
+    <div id="battleHud" class="hidden relative z-10 flex-1 flex flex-col justify-between pointer-events-none px-3 sm:px-6 pb-2">
+      <!-- Top Stats & FNF Health Bar -->
+      <div class="w-full max-w-2xl mx-auto flex flex-col items-center gap-1.5 sm:gap-2 mt-0.5">
+        <!-- Turn Indicator, 02:30 Countdown, Score, Combo, Accuracy -->
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-3.5 py-1 rounded-2xl bg-[#110c26]/88 border border-white/15 backdrop-blur-md text-xs sm:text-sm font-mono-num shadow-lg">
+          <div id="hudTurnBadge" class="px-2.5 py-0.5 rounded-xl font-sans font-extrabold text-[11px] sm:text-xs uppercase tracking-wider bg-[#8be32c]/20 text-[#b4ff5c] border border-[#8be32c]/50">
+            HEYDEN'S TURN (PLAYER)
+          </div>
+          <span class="text-white/25">|</span>
+          <div class="flex items-center gap-1">
+            <span class="text-white/60 text-[11px]">TIME</span>
+            <span id="hudTimer" class="font-bold text-[#ffd000]">02:30</span>
+          </div>
+          <span class="text-white/25">|</span>
+          <div><span class="text-white/60">SCORE</span> <span id="hudScore" class="font-bold text-white">0</span></div>
+          <span class="text-white/25">|</span>
+          <div><span class="text-white/60">COMBO</span> <span id="hudCombo" class="font-bold text-[#ffae00]">0</span></div>
+          <span class="text-white/25 hidden sm:inline">|</span>
+          <div class="hidden sm:block"><span class="text-white/60">ACC</span> <span id="hudAcc" class="font-bold text-[#00f0ff]">100.0%</span></div>
+        </div>
+
+        <!-- FNF Health Bar: Heyden (Player) vs Germin (Bot) -->
+        <div class="w-full max-w-md sm:max-w-lg flex items-center gap-2">
+          <!-- Heyden Health Icon -->
+          <div id="heydenHealthIcon" class="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-full bg-[#191336] border-2 border-[#8be32c] shadow-[0_0_12px_rgba(139,227,44,0.45)] overflow-hidden flex items-center justify-center transition-transform duration-100">
+            <canvas id="iconHeyden" width="44" height="44" class="w-full h-full"></canvas>
+          </div>
+
+          <!-- Health Bar Track -->
+          <div class="relative flex-1 h-5 sm:h-6 rounded-full bg-[#120919] border-2 border-white/85 shadow-[0_4px_16px_rgba(0,0,0,0.75)] overflow-hidden">
+            <!-- Germin bot fill (right side base, distinct from the thin match progress bar below) -->
+            <div class="absolute inset-0 bg-gradient-to-r from-[#0096c7] via-[#00d4ff] to-[#00f0ff]"></div>
+            <!-- Heyden player fill (left side dynamic width) -->
+            <div id="heydenHealthFill" class="relative h-full bg-gradient-to-r from-[#d90429] via-[#f77f00] to-[#8be32c] transition-[width] duration-75 ease-out" style="width: 55%;">
+              <!-- Sliding FNF divider marker at the exact boundary between Heyden and Germin -->
+              <div id="healthDividerMarker" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-2.5 h-7 sm:h-8 rounded-full bg-white border-2 border-[#090714] shadow-[0_0_10px_#ffffff]"></div>
+            </div>
+          </div>
+
+          <!-- Track & Difficulty + Start Battle CTA -->
+          <div class="lg:col-span-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <div class="flex-1 flex flex-col gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <button id="songBtn0" type="button" class="flex-1 funkin-btn btn-active-pill py-1.5 px-2.5 text-xs rounded-xl truncate">
+                  🎵 H-Block Funk
+                </button>
+                <button id="songBtn1" type="button" class="flex-1 funkin-btn btn-secondary-funkin py-1.5 px-2.5 text-xs rounded-xl truncate">
+                  ⚡ Germin Groove
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-diff="easy" type="button" class="diff-btn funkin-btn btn-secondary-funkin py-1 text-[11px] rounded-lg">Easy</button>
+                <button data-diff="normal" type="button" class="diff-btn funkin-btn btn-active-pill py-1 text-[11px] rounded-lg">Normal</button>
+                <button data-diff="hard" type="button" class="diff-btn funkin-btn btn-secondary-funkin py-1 text-[11px] rounded-lg">Hard</button>
+              </div>
+            </div>
+
+            <button id="btnStartBattle" type="button" class="funkin-btn btn-primary-funkin px-5 py-3 sm:py-4 text-base sm:text-lg whitespace-nowrap flex items-center justify-center gap-2 shrink-0">
+              <span>🎤</span>
+              <span>Start Battle</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/60">
+          <span>Turns alternate: <strong class="text-[#b4ff5c]">Heyden (You)</strong> ↔ <strong class="text-[#72f7ff]">Germin (Bot)</strong> for <strong class="text-white/85">02:30</strong></span>
+          <span>Keys: <strong class="text-white/85">Arrows</strong> / <strong class="text-white/85">A S W D</strong> / <strong class="text-white/85">D F J K</strong> • Touch pads supported</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAUSE MODAL                                                           -->
+    <!-- ===================================================================== -->
+    <div id="pauseModal" class="hidden fixed inset-0 z-30 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#140f2e] border border-white/20 p-6 text-center shadow-2xl">
+        <div class="text-3xl mb-2">⏸️</div>
+        <h2 class="font-funkin text-2xl sm:text-3xl font-bold mb-1">Battle Paused</h2>
+        <p class="text-xs sm:text-sm text-white/65 mb-5">Take a breather before dropping back onto the mic.</p>
+
+        <div class="flex flex-col gap-2.5">
+          <button id="btnResume" type="button" class="funkin-btn btn-primary-funkin w-full py-3 text-base">Resume Battle</button>
+          <button id="btnRestartBattle" type="button" class="funkin-btn btn-secondary-funkin w-full py-2.5 text-sm">Restart Song</button>
+          <button id="btnBackToPreviewFromPause" type="button" class="funkin-btn btn-secondary-funkin w-full py-2.5 text-sm">Back to Preview</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- END-OF-MATCH RESULTS MODAL (Triggered when 02:30 timer finishes)     -->
+    <!-- ===================================================================== -->
+    <div id="resultsModal" class="hidden fixed inset-0 z-30 bg-[radial-gradient(circle_at_center,rgba(36,10,32,0.88)_0%,rgba(4,2,10,0.96)_100%)] backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-[#120b24]/95 border-2 border-[#ff2a85]/45 p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.9)]">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <span id="resultOutcomeTag" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#ff2a85]/20 text-[#ff79b0] border border-[#ff2a85]/45 mb-1">
+              02:30 Timer Finished
+            </span>
+            <h2 id="resultTitle" class="font-funkin text-2xl sm:text-3xl font-bold leading-tight text-white">GAME OVER — TIME UP</h2>
+          </div>
+          <div id="resultRankBadge" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#ffd000] to-[#ff2a85] text-[#090714] font-funkin font-bold text-3xl flex items-center justify-center shadow-lg">
+            S
+          </div>
+        </div>
+
+        <!-- Performance Verdict Banner -->
+        <div id="resultVerdictBox" class="mb-3.5 px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15">
+          <div id="resultVerdictTitle" class="font-funkin font-bold text-base sm:text-lg text-[#8be32c]">YOU DID AWESOME!</div>
+          <div id="resultVerdictDetail" class="text-xs text-white/75 mt-0.5">Heyden kept up with Germin's rhythm all the way to 00:00.</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 my-3.5 text-sm">
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-[11px] text-white/60 uppercase">Final Score</div>
+            <div id="resScore" class="font-mono-num font-bold text-xl text-white">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-[11px] text-white/60 uppercase">Accuracy</div>
+            <div id="resAcc" class="font-mono-num font-bold text-xl text-[#00f0ff]">100.0%</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-[11px] text-white/60 uppercase">Max Combo</div>
+            <div id="resMaxCombo" class="font-mono-num font-bold text-xl text-[#ffae00]">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-[11px] text-white/60 uppercase">Sick / Good / Bad / Miss</div>
+            <div id="resBreakdown" class="font-mono-num font-bold text-xs sm:text-sm text-white/90 mt-1">0 / 0 / 0 / 0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="btnPlayAgain" type="button" class="funkin-btn btn-primary-funkin flex-1 py-3 text-base">Battle Again</button>
+          <button id="btnBackToPreviewFromResults" type="button" class="funkin-btn btn-secondary-funkin flex-1 py-3 text-sm sm:text-base">Back to Preview</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-2xl bg-[#1b1440]/95 border border-[#00f0ff]/50 text-white text-xs sm:text-sm font-semibold shadow-xl pointer-events-none">
+      Message
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // 1. CONSTANTS & TURN-BASED RHYTHM CONFIGURATION
+      // =====================================================================
+      const DIRS = [
+        { index: 0, name: 'Left',  keyLabel: '←', color: '#ff2a85', dark: '#8c1249', glow: 'rgba(255, 42, 133, 0.65)', freq: 261.63 },
+        { index: 1, name: 'Down',  keyLabel: '↓', color: '#00f0ff', dark: '#0b688a', glow: 'rgba(0, 240, 255, 0.65)',  freq: 293.66 },
+        { index: 2, name: 'Up',    keyLabel: '↑', color: '#8be32c', dark: '#3d6e0b', glow: 'rgba(139, 227, 44, 0.65)', freq: 349.23 },
+        { index: 3, name: 'Right', keyLabel: '→', color: '#ff9e00', dark: '#8c5200', glow: 'rgba(255, 158, 0, 0.65)',  freq: 392.00 }
+      ];
+
+      const SONGS = [
+        {
+          id: 'h-block-funk',
+          title: 'H-Block Funk',
+          bpm: 126,
+          heydenOctaveShift: 1.0,
+          germinOctaveShift: 1.25
+        },
+        {
+          id: 'germin-groove',
+          title: 'Germin Groove',
+          bpm: 140,
+          heydenOctaveShift: 0.92,
+          germinOctaveShift: 1.35
+        }
+      ];
+
+      const DIFFICULTIES = {
+        easy:   { label: 'Easy',   scrollSpeed: 540, healthDrain: 0.085, healthGain: 0.055 },
+        normal: { label: 'Normal', scrollSpeed: 720, healthDrain: 0.115, healthGain: 0.045 },
+        hard:   { label: 'Hard',   scrollSpeed: 930, healthDrain: 0.15,  healthGain: 0.038 }
+      };
+
+      const HIT_WINDOWS = {
+        sick: 0.062,
+        good: 0.118,
+        bad:  0.175,
+        miss: 0.205
+      };
+
+      // Strict 2 minutes 30 seconds (150.0 seconds) battle timer
+      const MATCH_DURATION_SEC = 150.0;
+      // Alternating turns (Heyden -> Germin -> Heyden -> Germin...)
+      const TURN_DURATION_SEC = 10.0;
+
+      // =====================================================================
+      // 2. APPLICATION STATE
+      // =====================================================================
+      const state = {
+        screen: 'preview',          // 'preview' | 'battle' | 'paused' | 'results'
+        songIndex: 0,
+        difficulty: 'normal',
+        muted: false,
+
+        // Preview state
+        previewCamera: 'wide',      // 'wide' | 'closeup'
+        previewFocus: 'both',       // 'both' | 'heyden' | 'germin'
+        previewPoseTimer: 0,
+
+        // Character rigs: Heyden is ALWAYS Player, Germin is ALWAYS Bot
+        heyden: {
+          pose: 'idle',
+          poseTime: 0,
+          bobPhase: 0
+        },
+        germin: {
+          pose: 'idle',
+          poseTime: 0,
+          bobPhase: Math.PI * 0.5
+        },
+
+        // Beat & Stage pulse state
+        beatTime: 0,
+        beatIndex: 0,
+        beatPulse: 0,
+        screenShake: 0,
+        flashAlpha: 0,
+        flashColor: '#ff2a85',
+
+        // Turn-by-turn battle state
+        activeTurn: 'heyden',       // 'heyden' (player) | 'germin' (bot)
+        matchElapsed: 0,
+        remainingTime: MATCH_DURATION_SEC,
+        notes: [],
+        receptorFlash: [0, 0, 0, 0],
+        receptorHeld: [false, false, false, false],
+        activeKeys: new Set(),
+
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        health: 0.55,
+        germinBarFill: 0.45,
+        judgments: { sick: 0, good: 0, bad: 0, miss: 0 },
+
+        // Canvas metrics
+        width: 1280,
+        height: 720,
+        dpr: 1
+      };
+
+      // =====================================================================
+      // 3. WEB AUDIO SYNTHESIZER (Beat + Heyden & Germin Vocal Synths)
+      // =====================================================================
+      class FunkinAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.beatTimerId = null;
+          this.nextStepTime = 0;
+          this.stepCounter = 0;
+          this.isPlayingBeat = false;
+        }
+
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AudioCtx();
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.value = state.muted ? 0 : 0.34;
+              this.masterGain.connect(this.ctx.destination);
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (err) {
+            // Audio unavailable
+          }
+        }
+
+        setMuted(muted) {
+          state.muted = muted;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.34, this.ctx.currentTime, 0.02);
+          }
+        }
+
+        playVocal(character, dir, isMiss = false) {
+          if (state.muted) return;
+          this.unlock();
+          if (!this.ctx || !this.masterGain) return;
+
+          const now = this.ctx.currentTime;
+          const baseFreq = DIRS[dir]?.freq || 293.66;
+          const song = SONGS[state.songIndex] || SONGS[0];
+
+          if (isMiss) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(155, now);
+            osc.frequency.exponentialRampToValueAtTime(68, now + 0.18);
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.2);
+            return;
+          }
+
+          const osc = this.ctx.createOscillator();
+          const formant = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          if (character === 'heyden') {
+            osc.type = 'sawtooth';
+            const pitch = baseFreq * 0.75 * song.heydenOctaveShift;
+            osc.frequency.setValueAtTime(pitch * 0.92, now);
+            osc.frequency.exponentialRampToValueAtTime(pitch * 1.06, now + 0.055);
+            osc.frequency.exponentialRampToValueAtTime(pitch, now + 0.15);
+
+            formant.type = 'bandpass';
+            formant.frequency.setValueAtTime(520 + dir * 130, now);
+            formant.Q.value = 3.2;
+          } else {
+            osc.type = 'square';
+            const pitch = baseFreq * 1.25 * song.germinOctaveShift;
+            osc.frequency.setValueAtTime(pitch * 1.08, now);
+            osc.frequency.exponentialRampToValueAtTime(pitch * 0.97, now + 0.06);
+            osc.frequency.exponentialRampToValueAtTime(pitch * 1.12, now + 0.14);
+
+            formant.type = 'bandpass';
+            formant.frequency.setValueAtTime(860 + dir * 180, now);
+            formant.Q.value = 2.6;
+          }
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.24, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+          osc.connect(formant);
+          formant.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+
+        startBeatLoop(bpm) {
+          this.stopBeatLoop();
+          this.unlock();
+          if (!this.ctx) return;
+
+          this.isPlayingBeat = true;
+          this.nextStepTime = this.ctx.currentTime + 0.04;
+          this.stepCounter = 0;
+          const sixteenthDur = 60 / bpm / 4;
+
+          const schedule = () => {
+            if (!this.isPlayingBeat || !this.ctx) return;
+            while (this.nextStepTime < this.ctx.currentTime + 0.12) {
+              this.triggerStep(this.stepCounter, this.nextStepTime, sixteenthDur);
+              this.nextStepTime += sixteenthDur;
+              this.stepCounter++;
+            }
+            this.beatTimerId = window.setTimeout(schedule, 25);
+          };
+
+          schedule();
+        }
+
+        stopBeatLoop() {
+          this.isPlayingBeat = false;
+          if (this.beatTimerId !== null) {
+            clearTimeout(this.beatTimerId);
+            this.beatTimerId = null;
+          }
+        }
+
+        triggerStep(step, time, stepDur) {
+          if (state.muted || !this.ctx || !this.masterGain) return;
+          const s = step % 16;
+
+          if (s === 0 || s === 6 || s === 8 || s === 14) {
+            const kickOsc = this.ctx.createOscillator();
+            const kickGain = this.ctx.createGain();
+            kickOsc.type = 'sine';
+            kickOsc.frequency.setValueAtTime(145, time);
+            kickOsc.frequency.exponentialRampToValueAtTime(38, time + 0.11);
+            kickGain.gain.setValueAtTime(0.45, time);
+            kickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+            kickOsc.connect(kickGain);
+            kickGain.connect(this.masterGain);
+            kickOsc.start(time);
+            kickOsc.stop(time + 0.13);
+          }
+
+          if (s === 4 || s === 12) {
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.09);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 950;
+
+            const snareGain = this.ctx.createGain();
+            snareGain.gain.setValueAtTime(0.22, time);
+            snareGain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+
+            noise.connect(filter);
+            filter.connect(snareGain);
+            snareGain.connect(this.masterGain);
+            noise.start(time);
+          }
+
+          if (s % 2 === 1) {
+            const hatOsc = this.ctx.createOscillator();
+            const hatGain = this.ctx.createGain();
+            hatOsc.type = 'triangle';
+            hatOsc.frequency.setValueAtTime(s % 4 === 3 ? 6200 : 4800, time);
+            hatGain.gain.setValueAtTime(0.05, time);
+            hatGain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+            hatOsc.connect(hatGain);
+            hatGain.connect(this.masterGain);
+            hatOsc.start(time);
+            hatOsc.stop(time + 0.035);
+          }
+
+          const bassNotes = [65.41, 65.41, 77.78, 87.31, 98.0, 87.31, 77.78, 58.27];
+          if (s % 2 === 0) {
+            const bassOsc = this.ctx.createOscillator();
+            const bassFilter = this.ctx.createBiquadFilter();
+            const bassGain = this.ctx.createGain();
+            bassOsc.type = 'sawtooth';
+            const freq = bassNotes[(s / 2) % bassNotes.length];
+            bassOsc.frequency.setValueAtTime(freq, time);
+            bassFilter.type = 'lowpass';
+            bassFilter.frequency.setValueAtTime(340, time);
+            bassGain.gain.setValueAtTime(0.14, time);
+            bassGain.gain.exponentialRampToValueAtTime(0.001, time + stepDur * 1.7);
+
+            bassOsc.connect(bassFilter);
+            bassFilter.connect(bassGain);
+            bassGain.connect(this.masterGain);
+            bassOsc.start(time);
+            bassOsc.stop(time + stepDur * 1.8);
+          }
+        }
+      }
+
+      const audio = new FunkinAudioEngine();
+
+      // =====================================================================
+      // 4. CHARACTER SPRITE RECREATION FROM SCRATCH (CANVAS VECTOR RIGS)
+      // =====================================================================
+      function drawHeyden(ctx, x, y, scale, charState, beatPulse, facingRight = true) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const pose = charState.pose || 'idle';
+        const bob = Math.sin(charState.bobPhase) * 6 * (pose === 'idle' ? 1 : 0.35);
+
+        let offsetX = 0;
+        let offsetY = bob;
+        let tilt = 0;
+        let squashX = 1 + beatPulse * 0.035;
+        let squashY = 1 - beatPulse * 0.035;
+
+        if (pose === 'left')  { offsetX = -18; tilt = -0.07; squashX = 1.06; squashY = 0.95; }
+        if (pose === 'right') { offsetX = 18;  tilt = 0.07;  squashX = 1.06; squashY = 0.95; }
+        if (pose === 'down')  { offsetY = bob + 16; squashX = 1.1; squashY = 0.88; }
+        if (pose === 'up')    { offsetY = bob - 18; squashX = 0.93; squashY = 1.09; }
+        if (pose === 'miss')  { offsetX = -10; tilt = -0.12; }
+
+        ctx.translate(offsetX, offsetY);
+        ctx.rotate(tilt);
+        ctx.scale(scale * squashX * (facingRight ? 1 : -1), scale * squashY);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 8, 66, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const createBodyGrad = () => {
+          const g = ctx.createLinearGradient(0, -145, 0, 2);
+          g.addColorStop(0.00, '#27b83c');
+          g.addColorStop(0.45, '#34d146');
+          g.addColorStop(0.58, '#ffe600');
+          g.addColorStop(0.78, '#ff7b00');
+          g.addColorStop(1.00, '#e61919');
+          return g;
+        };
+
+        ctx.fillStyle = '#07060b';
+        ctx.beginPath();
+        ctx.roundRect(14, -78, 56, 78, 16);
+        ctx.fill();
+
+        const traceHShape = () => {
+          ctx.beginPath();
+          ctx.moveTo(-54, -146);
+          ctx.lineTo(-14, -146);
+          ctx.lineTo(-14, -84);
+          ctx.lineTo(18, -84);
+          ctx.quadraticCurveTo(14, -128, 38, -134);
+          ctx.quadraticCurveTo(60, -138, 62, -104);
+          ctx.lineTo(62, -2);
+          ctx.quadraticCurveTo(62, 6, 42, 6);
+          ctx.quadraticCurveTo(22, 6, 22, -4);
+          ctx.lineTo(22, -44);
+          ctx.lineTo(-14, -44);
+          ctx.lineTo(-14, -4);
+          ctx.quadraticCurveTo(-14, 6, -35, 6);
+          ctx.quadraticCurveTo(-55, 6, -55, -6);
+          ctx.lineTo(-54, -146);
+          ctx.closePath();
+        };
+
+        traceHShape();
+        ctx.fillStyle = createBodyGrad();
+        ctx.fill();
+
+        ctx.save();
+        traceHShape();
+        ctx.clip();
+
+        ctx.fillStyle = '#9ef01a';
+        ctx.fillRect(14, -124, 52, 22);
+        ctx.fillStyle = '#ff8800';
+        ctx.fillRect(14, -102, 52, 22);
+
+        ctx.fillStyle = '#e11d2e';
+        ctx.beginPath();
+        ctx.moveTo(38, -52);
+        ctx.lineTo(54, -52);
+        ctx.lineTo(58, -14);
+        ctx.lineTo(36, -14);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath();
+        ctx.arc(32, -8, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        traceHShape();
+        ctx.lineWidth = 5.5;
+        ctx.strokeStyle = '#09080f';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(41, -108, 23, -Math.PI * 0.85, -Math.PI * 0.12);
+        ctx.stroke();
+        ctx.restore();
+
+        // Spiky brown hair crown
+        ctx.fillStyle = '#5c3a21';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(-55, -145);
+        ctx.lineTo(-56, -174);
+        ctx.lineTo(-42, -160);
+        ctx.lineTo(-30, -172);
+        ctx.lineTo(-18, -158);
+        ctx.lineTo(-12, -166);
+        ctx.lineTo(-13, -145);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Red headband
+        ctx.fillStyle = '#c81d25';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(-55, -148, 43, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Eye
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(-20, -114, 7.5, 9.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        let pupilX = -17;
+        let pupilY = -114;
+        if (pose === 'left') pupilX = -22;
+        if (pose === 'right') pupilX = -15;
+        if (pose === 'up') pupilY = -118;
+        if (pose === 'down') pupilY = -110;
+
+        ctx.fillStyle = '#09080f';
+        ctx.beginPath();
+        ctx.arc(pupilX, pupilY, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark mask
+        ctx.fillStyle = '#36383f';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.roundRect(-56, -104, 44, 24, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // White & yellow egg badge
+        ctx.save();
+        ctx.translate(-44, -64);
+        ctx.rotate(-0.12);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(-14, 16);
+        ctx.quadraticCurveTo(-18, -16, 4, -20);
+        ctx.quadraticCurveTo(22, -22, 20, 8);
+        ctx.quadraticCurveTo(18, 20, -14, 16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffd60a';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(4, 0, 8.5, 10.5, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Comic grin
+        ctx.save();
+        ctx.translate(4, -62);
+        const mouthOpen = pose !== 'idle' ? 1.25 : 1.0;
+        ctx.scale(1, mouthOpen);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-18, -2);
+        ctx.quadraticCurveTo(4, 2, 18, -14);
+        ctx.quadraticCurveTo(14, 12, -8, 12);
+        ctx.quadraticCurveTo(-20, 10, -18, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-12, 3);
+        ctx.quadraticCurveTo(3, 5, 13, -5);
+        ctx.stroke();
+        ctx.restore();
+
+        drawMicrophone(ctx, 42, -52, -0.35, pose !== 'idle');
+
+        ctx.restore();
+      }
+
+      function drawGermin(ctx, x, y, scale, charState, beatPulse, facingLeft = true) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const pose = charState.pose || 'idle';
+        const walkPhase = charState.bobPhase;
+        const bob = Math.abs(Math.sin(walkPhase)) * -8;
+
+        let offsetX = 0;
+        let offsetY = bob;
+        let tilt = Math.sin(walkPhase) * 0.04;
+
+        if (pose === 'left')  { offsetX = -18; tilt = -0.09; }
+        if (pose === 'right') { offsetX = 18;  tilt = 0.09; }
+        if (pose === 'down')  { offsetY = 14;  tilt = 0.03; }
+        if (pose === 'up')    { offsetY = -18; tilt = -0.04; }
+        if (pose === 'miss')  { offsetX = 10;  tilt = 0.14; }
+
+        ctx.translate(offsetX, offsetY);
+        ctx.rotate(tilt);
+        ctx.scale(scale * (facingLeft ? -1 : 1), scale);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 10, 62, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const stride = Math.sin(walkPhase) * 18;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(-10, -34);
+        ctx.lineTo(-16 - stride * 0.7, -10);
+        ctx.lineTo(-24 - stride * 0.7, 4);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(10, -34);
+        ctx.lineTo(18 + stride * 0.7, -10);
+        ctx.lineTo(28 + stride * 0.7, 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-10, -34);
+        ctx.lineTo(-16 - stride * 0.7, -10);
+        ctx.lineTo(-24 - stride * 0.7, 4);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(10, -34);
+        ctx.lineTo(18 + stride * 0.7, -10);
+        ctx.lineTo(28 + stride * 0.7, 2);
+        ctx.stroke();
+
+        // Cyan shirt
+        ctx.fillStyle = '#00b4d8';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(-22, -68);
+        ctx.lineTo(22, -68);
+        ctx.lineTo(32, -52);
+        ctx.lineTo(20, -45);
+        ctx.lineTo(18, -30);
+        ctx.lineTo(-18, -30);
+        ctx.lineTo(-20, -45);
+        ctx.lineTo(-32, -52);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Rock-on arms
+        const armLift = pose === 'up' ? -18 : (pose === 'down' ? 12 : Math.cos(walkPhase) * 5);
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(-24, -56);
+        ctx.quadraticCurveTo(-48, -64 + armLift, -44, -88 + armLift);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-24, -56);
+        ctx.quadraticCurveTo(-48, -64 + armLift, -44, -88 + armLift);
+        ctx.stroke();
+
+        drawRockHand(ctx, -44, -92 + armLift, -0.15);
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(24, -56);
+        ctx.quadraticCurveTo(48, -62 - armLift * 0.7, 46, -86 - armLift * 0.7);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(24, -56);
+        ctx.quadraticCurveTo(48, -62 - armLift * 0.7, 46, -86 - armLift * 0.7);
+        ctx.stroke();
+
+        drawRockHand(ctx, 46, -90 - armLift * 0.7, 0.2);
+
+        // Brown hair tufts
+        ctx.fillStyle = '#7c471e';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 3.5;
+
+        ctx.beginPath();
+        ctx.moveTo(-34, -96);
+        ctx.lineTo(-52, -88);
+        ctx.lineTo(-44, -76);
+        ctx.lineTo(-32, -82);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(34, -104);
+        ctx.lineTo(54, -112);
+        ctx.lineTo(46, -96);
+        ctx.lineTo(34, -92);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // White head
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.ellipse(2, -92, 38, 30, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#09080f';
+        ctx.beginPath();
+        ctx.ellipse(-6, -98, 5, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(16, -100, 4.5, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-7.5, -100, 2, 0, Math.PI * 2);
+        ctx.arc(14.5, -102, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        const grinScale = pose !== 'idle' ? 1.18 : 1.0;
+        ctx.save();
+        ctx.translate(4, -78);
+        ctx.scale(grinScale, grinScale);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-26, -6);
+        ctx.quadraticCurveTo(4, 2, 28, -10);
+        ctx.quadraticCurveTo(22, 14, -4, 14);
+        ctx.quadraticCurveTo(-24, 12, -26, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-12, -2); ctx.lineTo(-10, 12);
+        ctx.moveTo(0, 0);   ctx.lineTo(1, 13);
+        ctx.moveTo(12, -3); ctx.lineTo(12, 11);
+        ctx.moveTo(-24, 3); ctx.quadraticCurveTo(4, 7, 25, -2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Lime-green cap
+        ctx.save();
+        ctx.translate(2, -120);
+        ctx.rotate(-0.14);
+
+        ctx.fillStyle = '#8be32c';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(-30, 8);
+        ctx.quadraticCurveTo(-28, -18, 2, -18);
+        ctx.quadraticCurveTo(30, -18, 30, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#7acc22';
+        ctx.beginPath();
+        ctx.roundRect(-4, 2, 46, 9, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        drawMicrophone(ctx, -30, -44, 0.35, pose !== 'idle');
+
+        ctx.restore();
+      }
+
+      function drawRockHand(ctx, hx, hy, angle) {
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(angle);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 3.5;
+
+        ctx.beginPath();
+        ctx.roundRect(-9, -6, 18, 15, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.roundRect(-8, -19, 6, 15, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.roundRect(3, -18, 6, 14, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawMicrophone(ctx, mx, my, angle, active) {
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(angle);
+
+        ctx.strokeStyle = '#191629';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 14);
+        ctx.quadraticCurveTo(8, 28, -4, 38);
+        ctx.stroke();
+
+        ctx.fillStyle = '#2b2d42';
+        ctx.strokeStyle = '#09080f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-4.5, -2, 9, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = active ? '#ffd166' : '#8d99ae';
+        ctx.beginPath();
+        ctx.arc(0, -6, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (active) {
+          ctx.strokeStyle = 'rgba(255, 230, 109, 0.65)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, -6, 13, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function renderHealthIcons() {
+        const cHeyden = document.getElementById('iconHeyden');
+        const cGermin = document.getElementById('iconGermin');
+        if (cHeyden) {
+          const hctx = cHeyden.getContext('2d');
+          hctx.clearRect(0, 0, 44, 44);
+          drawHeyden(hctx, 22, 42, 0.22, { pose: 'idle', bobPhase: 0 }, 0, true);
+        }
+        if (cGermin) {
+          const gctx = cGermin.getContext('2d');
+          gctx.clearRect(0, 0, 44, 44);
+          drawGermin(gctx, 22, 42, 0.24, { pose: 'idle', bobPhase: 0 }, 0, true);
+        }
+      }
+
+      // =====================================================================
+      // 5. CONCERT STAGE & RHYTHM HIGHWAY RENDERER
+      // =====================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        state.width = Math.max(320, rect.width || window.innerWidth);
+        state.height = Math.max(320, rect.height || window.innerHeight);
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+
+      function drawStageBackground(w, h, pulse) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        skyGrad.addColorStop(0, '#090616');
+        skyGrad.addColorStop(0.55, '#190d38');
+        skyGrad.addColorStop(1, '#0c081c');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        const beamSpread = 0.24 + pulse * 0.05;
+        const leftLight = ctx.createLinearGradient(w * 0.2, 0, w * 0.35, h * 0.8);
+        leftLight.addColorStop(0, `rgba(255, 42, 133, ${0.22 + pulse * 0.12})`);
+        leftLight.addColorStop(1, 'rgba(255, 42, 133, 0)');
+        ctx.fillStyle = leftLight;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.18, 0);
+        ctx.lineTo(w * (0.18 - beamSpread), h * 0.85);
+        ctx.lineTo(w * (0.48 + beamSpread), h * 0.85);
+        ctx.closePath();
+        ctx.fill();
+
+        const rightLight = ctx.createLinearGradient(w * 0.8, 0, w * 0.65, h * 0.8);
+        rightLight.addColorStop(0, `rgba(0, 240, 255, ${0.22 + pulse * 0.12})`);
+        rightLight.addColorStop(1, 'rgba(0, 240, 255, 0)');
+        ctx.fillStyle = rightLight;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.82, 0);
+        ctx.lineTo(w * (0.52 - beamSpread), h * 0.85);
+        ctx.lineTo(w * (0.82 + beamSpread), h * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        const stageTop = h * 0.72;
+        const floorGrad = ctx.createLinearGradient(0, stageTop, 0, h);
+        floorGrad.addColorStop(0, '#2a1854');
+        floorGrad.addColorStop(0.3, '#180d33');
+        floorGrad.addColorStop(1, '#080512');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, stageTop, w, h - stageTop);
+
+        ctx.strokeStyle = `rgba(255, 42, 133, ${0.55 + pulse * 0.35})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, stageTop);
+        ctx.lineTo(w, stageTop);
+        ctx.stroke();
+
+        const speakerScale = 1 + pulse * 0.06;
+        const speakerW = Math.min(86, w * 0.11);
+        const speakerH = Math.min(130, h * 0.22);
+
+        drawSpeaker(ctx, speakerW * 0.65, stageTop - speakerH * 0.45, speakerW, speakerH, speakerScale, pulse);
+        drawSpeaker(ctx, w - speakerW * 0.65, stageTop - speakerH * 0.45, speakerW, speakerH, speakerScale, pulse);
+
+        const crowdY = h - Math.max(12, h * 0.025);
+        const step = Math.max(24, w / 28);
+        ctx.fillStyle = '#070510';
+        for (let cx = -step; cx < w + step; cx += step) {
+          const idx = Math.floor((cx + step) / step);
+          const hop = Math.abs(Math.sin(state.beatTime * Math.PI + idx * 0.8)) * (6 + pulse * 6);
+          ctx.beginPath();
+          ctx.arc(cx, crowdY - hop - 14, step * 0.42, 0, Math.PI * 2);
+          ctx.fillRect(cx - step * 0.48, crowdY - hop - 6, step * 0.96, 30);
+          ctx.fill();
+        }
+      }
+
+      function drawSpeaker(ctx, x, y, w, h, scale, pulse) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#120d26';
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        const coneR = Math.min(w, h) * 0.27;
+        ctx.fillStyle = '#1f1742';
+        ctx.beginPath();
+        ctx.arc(0, h * 0.12, coneR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = pulse > 0.35 ? '#00f0ff' : '#ff2a85';
+        ctx.beginPath();
+        ctx.arc(0, h * 0.12, coneR * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#281e54';
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.24, coneR * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function getHighwayGeometry() {
+        const w = state.width;
+        const h = state.height;
+        const isSmall = w < 640;
+        const laneWidth = isSmall ? Math.min(58, (w - 36) / 4) : Math.min(74, (w - 120) / 4);
+        const totalWidth = laneWidth * 4;
+        const startX = (w - totalWidth) / 2;
+        const receptorY = isSmall ? Math.max(96, h * 0.165) : Math.max(112, h * 0.175);
+        const bottomBound = isSmall ? h - 108 : h - 118;
+
+        return { laneWidth, totalWidth, startX, receptorY, bottomBound };
+      }
+
+      function drawArrowShape(ctx, dir, cx, cy, size, fill, stroke, lineWidth = 3.5) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const angles = [-Math.PI / 2, Math.PI, 0, Math.PI / 2];
+        ctx.rotate(angles[dir] || 0);
+
+        const s = size;
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.62);
+        ctx.lineTo(s * 0.56, -s * 0.02);
+        ctx.lineTo(s * 0.24, -s * 0.02);
+        ctx.lineTo(s * 0.24, s * 0.56);
+        ctx.lineTo(-s * 0.24, s * 0.56);
+        ctx.lineTo(-s * 0.24, -s * 0.02);
+        ctx.lineTo(-s * 0.56, -s * 0.02);
+        ctx.closePath();
+
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawRhythmHighway() {
+        const { laneWidth, totalWidth, startX, receptorY, bottomBound } = getHighwayGeometry();
+        const diffCfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.normal;
+        const isHeydenTurn = state.activeTurn === 'heyden';
+        const turnAccent = isHeydenTurn ? '#8be32c' : '#00f0ff';
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 7, 24, 0.66)';
+        ctx.strokeStyle = isHeydenTurn ? 'rgba(139, 227, 44, 0.35)' : 'rgba(0, 240, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(startX - 6, receptorY - laneWidth * 0.68, totalWidth + 12, Math.max(120, bottomBound - receptorY + laneWidth * 0.68), 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = turnAccent;
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          isHeydenTurn ? 'HEYDEN TURN (YOU)' : 'GERMIN TURN (BOT)',
+          startX + totalWidth / 2,
+          receptorY - laneWidth * 0.48
+        );
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1.5;
+        for (let i = 1; i < 4; i++) {
+          const lx = startX + i * laneWidth;
+          ctx.beginPath();
+          ctx.moveTo(lx, receptorY - laneWidth * 0.42);
+          ctx.lineTo(lx, bottomBound);
+          ctx.stroke();
+        }
+
+        for (let d = 0; d < 4; d++) {
+          const info = DIRS[d];
+          const cx = startX + d * laneWidth + laneWidth / 2;
+          const flash = state.receptorFlash[d] || 0;
+          const held = state.receptorHeld[d];
+          const popScale = held || flash > 0 ? 1.14 : 1.0;
+
+          ctx.save();
+          ctx.translate(cx, receptorY);
+          ctx.scale(popScale, popScale);
+
+          if (flash > 0.05) {
+            ctx.shadowColor = info.color;
+            ctx.shadowBlur = 18 * flash;
+          }
+
+          drawArrowShape(
+            ctx,
+            d,
+            0,
+            0,
+            laneWidth * 0.72,
+            held || flash > 0.1 ? info.color : 'rgba(255,255,255,0.08)',
+            info.color,
+            3
+          );
+          ctx.restore();
+        }
+
+        const lookAheadSec = (bottomBound - receptorY) / diffCfg.scrollSpeed + 0.25;
+
+        for (let i = 0; i < state.notes.length; i++) {
+          const note = state.notes[i];
+          if (note.hit || note.missed || note.owner !== state.activeTurn) continue;
+
+          const dt = note.time - state.matchElapsed;
+          if (dt < -0.25 || dt > lookAheadSec) continue;
+
+          const ny = receptorY + dt * diffCfg.scrollSpeed;
+          if (ny < receptorY - laneWidth * 0.5 || ny > bottomBound + laneWidth * 0.5) continue;
+
+          const info = DIRS[note.dir];
+          const nx = startX + note.dir * laneWidth + laneWidth / 2;
+
+          if (note.holdDuration > 0) {
+            const tailLen = note.holdDuration * diffCfg.scrollSpeed;
+            ctx.fillStyle = info.glow;
+            ctx.beginPath();
+            ctx.roundRect(nx - 6, ny, 12, tailLen, 6);
+            ctx.fill();
+          }
+
+          ctx.save();
+          ctx.shadowColor = info.glow;
+          ctx.shadowBlur = 10;
+          drawArrowShape(ctx, note.dir, nx, ny, laneWidth * 0.72, info.color, '#ffffff', 2.5);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // 6. TURN-BY-TURN CHART GENERATOR (2:30 / 150s) & BATTLE ENGINE
+      // =====================================================================
+      function generateTurnByTurnChart(songIndex, difficultyKey) {
+        const song = SONGS[songIndex] || SONGS[0];
+        const beatSec = 60 / song.bpm;
+        const stepSec = beatSec / 2;
+
+        const notes = [];
+        let idCounter = 1;
+        let lastHeydenDir = 0;
+        let lastGerminDir = 2;
+
+        let t = 1.0;
+        let stepIdx = 0;
+        while (t < MATCH_DURATION_SEC - 0.6) {
+          const turnIndex = Math.floor(t / TURN_DURATION_SEC);
+          const owner = turnIndex % 2 === 0 ? 'heyden' : 'germin';
+          const timeInTurn = t % TURN_DURATION_SEC;
+
+          const inBoundaryPause = timeInTurn < 0.45 || timeInTurn > TURN_DURATION_SEC - 0.45;
+          if (!inBoundaryPause) {
+            const shouldSpawn =
+              difficultyKey === 'hard' ? (stepIdx % 2 === 0 || stepIdx % 5 === 3) :
+              difficultyKey === 'normal' ? (stepIdx % 2 === 0 || stepIdx % 6 === 4) :
+              (stepIdx % 4 === 0 || stepIdx % 8 === 6);
+
+            if (shouldSpawn) {
+              let dir = 0;
+              if (owner === 'heyden') {
+                dir = (lastHeydenDir + 1 + ((stepIdx + turnIndex) % 3)) % 4;
+                lastHeydenDir = dir;
+              } else {
+                dir = (lastGerminDir + 1 + ((stepIdx * 2 + turnIndex) % 3)) % 4;
+                lastGerminDir = dir;
+              }
+
+              const holdDuration = (difficultyKey !== 'easy' && stepIdx % 12 === 8) ? beatSec * 0.6 : 0;
+              notes.push({
+                id: idCounter++,
+                time: t,
+                dir,
+                owner,
+                hit: false,
+                missed: false,
+                holdDuration
+              });
+            }
+          }
+
+          t += stepSec * (difficultyKey === 'easy' ? 2 : 1);
+          stepIdx++;
+        }
+
+        return notes;
+      }
+
+      function applyTurnState(newTurn, announce = true) {
+        state.activeTurn = newTurn;
+        if (newTurn === 'heyden') {
+          setCharacterPose('germin', 'idle');
+          if (announce) showTurnBanner("HEYDEN'S TURN (PLAYER)", '#8be32c');
+        } else {
+          setCharacterPose('heyden', 'idle');
+          state.receptorHeld = [false, false, false, false];
+          document.querySelectorAll('.touch-pad').forEach((p) => p.classList.remove('is-pressed'));
+          if (announce) showTurnBanner("GERMIN'S TURN (BOT)", '#00f0ff');
+        }
+        updateTurnHudBadge();
+      }
+
+      function startBattle() {
+        audio.unlock();
+        const song = SONGS[state.songIndex] || SONGS[0];
+        const notes = generateTurnByTurnChart(state.songIndex, state.difficulty);
+
+        state.screen = 'battle';
+        state.matchElapsed = 0;
+        state.remainingTime = MATCH_DURATION_SEC;
+        state.activeTurn = 'heyden';
+        state.notes = notes;
+        state.score = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.health = 0.55;
+        state.germinBarFill = 0.45;
+        state.judgments = { sick: 0, good: 0, bad: 0, miss: 0 };
+        state.receptorFlash = [0, 0, 0, 0];
+        state.screenShake = 0;
+        state.flashAlpha = 0;
+
+        setCharacterPose('heyden', 'idle');
+        setCharacterPose('germin', 'idle');
+
+        updateUiVisibility();
+        applyTurnState('heyden', true);
+        updateBattleHud();
+        audio.startBeatLoop(song.bpm);
+      }
+
+      function enterPreviewMode() {
+        audio.stopBeatLoop();
+        state.screen = 'preview';
+        state.previewPoseTimer = 0;
+        setCharacterPose('heyden', 'idle');
+        setCharacterPose('germin', 'idle');
+        updateUiVisibility();
+        updatePreviewCallout('Idle Groovin\' • Tap a direction below to test sing poses & synths!');
+      }
+
+      function togglePause() {
+        if (state.screen === 'battle') {
+          state.screen = 'paused';
+          audio.stopBeatLoop();
+          updateUiVisibility();
+        } else if (state.screen === 'paused') {
+          state.screen = 'battle';
+          const song = SONGS[state.songIndex] || SONGS[0];
+          audio.startBeatLoop(song.bpm);
+          updateUiVisibility();
+        }
+      }
+
+      function finishMatchTimeUp() {
+        finishBattleResults({ instantLossByBlueBar: false });
+      }
+
+      function finishBattleResults({ instantLossByGerminBar = false } = {}) {
+        audio.stopBeatLoop();
+        state.screen = 'results';
+
+        const elapsedClamped = Math.min(MATCH_DURATION_SEC, Math.max(0, state.matchElapsed));
+        state.matchElapsed = elapsedClamped;
+        state.remainingTime = Math.max(0, MATCH_DURATION_SEC - elapsedClamped);
+
+        const { sick, good, bad, miss } = state.judgments;
+        const totalNotes = Math.max(1, sick + good + bad + miss);
+        const weighted = sick * 1.0 + good * 0.72 + bad * 0.35;
+        const acc = Math.max(0, Math.min(100, (weighted / totalNotes) * 100));
+
+        // Rank scale from S (highest) down through A, B, C, D, to F (lowest)
+        let rank = 'F';
+        let verdictTitle = 'DID NOT DO SO GOOD...';
+        let verdictDetail = 'Lots of misses and off-beat hits—try Easy or warm up in Preview!';
+        let verdictColor = '#ff4d6d';
+
+        if (instantLossByGerminBar) {
+          rank = 'F';
+          verdictTitle = "HEYDEN LOST — GERMIN'S BAR FILLED 100%!";
+          verdictDetail = "Germin's bar filled completely before time ran out. Hit on-beat during Heyden's turn to push Germin back!";
+          verdictColor = '#ff3b30';
+        } else if (acc >= 95 && miss <= 2) {
+          rank = 'S';
+          verdictTitle = 'YOU DID AWESOME!';
+          verdictDetail = 'Top-tier rhythm precision against Germin bot all the way to 00:00!';
+          verdictColor = '#8be32c';
+        } else if (acc >= 86) {
+          rank = 'A';
+          verdictTitle = 'YOU DID GREAT!';
+          verdictDetail = 'Strong accuracy and clean streaks on Heyden\'s turns!';
+          verdictColor = '#00f0ff';
+        } else if (acc >= 76) {
+          rank = 'B';
+          verdictTitle = 'YOU DID GOOD!';
+          verdictDetail = 'Solid groove across the 02:30 battle—keep sharpening those Sicks!';
+          verdictColor = '#48cae4';
+        } else if (acc >= 66) {
+          rank = 'C';
+          verdictTitle = 'FAIR PERFORMANCE';
+          verdictDetail = 'You kept the beat going, though a few extra misses held your rank back.';
+          verdictColor = '#ffd000';
+        } else if (acc >= 50) {
+          rank = 'D';
+          verdictTitle = 'COULD BE BETTER';
+          verdictDetail = 'Halfway there—focus on hitting right on the top receptor line.';
+          verdictColor = '#ff9e00';
+        }
+        document.getElementById('resultOutcomeTag').textContent = instantLossByGerminBar
+          ? "GERMIN'S BAR FULL — INSTANT LOSS!"
+          : '02:30 Timer Finished';
+        document.getElementById('resultTitle').textContent = instantLossByGerminBar
+          ? "INSTANT LOSS — GERMIN'S BAR FULL"
+          : 'GAME OVER — TIME UP';
+        document.getElementById('resultRankBadge').textContent = rank;
+
+        const verdictTitleEl = document.getElementById('resultVerdictTitle');
+        verdictTitleEl.textContent = verdictTitle;
+        verdictTitleEl.style.color = verdictColor;
+        document.getElementById('resultVerdictDetail').textContent = verdictDetail;
+
+        document.getElementById('resScore').textContent = state.score.toLocaleString();
+        document.getElementById('resAcc').textContent = `${acc.toFixed(1)}%`;
+        document.getElementById('resMaxCombo').textContent = `${state.maxCombo}x`;
+        document.getElementById('resBreakdown').textContent = `${sick} / ${good} / ${bad} / ${miss}`;
+
+        updateUiVisibility();
+      }
+
+      function checkInstantGerminBarLoss() {
+        if (state.screen === 'battle' && (state.germinBarFill >= 1.0 || state.health <= 0.0)) {
+          state.germinBarFill = 1.0;
+          state.health = 0.0;
+          updateBattleHud();
+          finishBattleResults({ instantLossByGerminBar: true });
+          return true;
+        }
+        return false;
+      }
+
+      function setCharacterPose(charKey, pose) {
+        const c = state[charKey];
+        c.pose = pose;
+        c.poseTime = pose === 'idle' ? 0 : 0.34;
+      }
+
+      function handleGerminBotNote(note) {
+        note.hit = true;
+        const dir = note.dir;
+        state.receptorFlash[dir] = 0.85;
+        setCharacterPose('germin', ['left', 'down', 'up', 'right'][dir]);
+        setCharacterPose('heyden', 'idle');
+        audio.playVocal('germin', dir, false);
+      }
+
+      function handleDirectionHit(dir) {
+        if (dir < 0 || dir > 3) return;
+        audio.unlock();
+        state.receptorFlash[dir] = 1.0;
+
+        if (state.screen === 'preview') {
+          const poseNames = ['left', 'down', 'up', 'right'];
+          const chosenPose = poseNames[dir];
+          state.previewPoseTimer = 0.65;
+
+          if (state.previewFocus === 'germin') {
+            setCharacterPose('germin', chosenPose);
+            audio.playVocal('germin', dir, false);
+            updatePreviewCallout(`Germin (Bot) singing ${DIRS[dir].name.toUpperCase()}!`);
+          } else if (state.previewFocus === 'heyden') {
+            setCharacterPose('heyden', chosenPose);
+            audio.playVocal('heyden', dir, false);
+            updatePreviewCallout(`Heyden (Player) singing ${DIRS[dir].name.toUpperCase()}!`);
+          } else {
+            setCharacterPose('heyden', chosenPose);
+            setCharacterPose('germin', chosenPose);
+            audio.playVocal('heyden', dir, false);
+            window.setTimeout(() => audio.playVocal('germin', (dir + 1) % 4, false), 65);
+            updatePreviewCallout(`Heyden & Germin hitting ${DIRS[dir].name.toUpperCase()}!`);
+          }
+          return;
+        }
+
+        if (state.screen !== 'battle') return;
+
+        // Player controls Heyden during Heyden's turn only
+        if (state.activeTurn !== 'heyden') {
+          setCharacterPose('heyden', 'idle');
+          return;
+        }
+
+        let bestNote = null;
+        let bestDiff = Infinity;
+
+        for (let i = 0; i < state.notes.length; i++) {
+          const n = state.notes[i];
+          if (n.hit || n.missed || n.owner !== 'heyden' || n.dir !== dir) continue;
+          const diff = Math.abs(n.time - state.matchElapsed);
+          if (diff <= HIT_WINDOWS.bad && diff < bestDiff) {
+            bestDiff = diff;
+            bestNote = n;
+          }
+        }
+
+        const diffCfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.normal;
+
+        if (!bestNote) {
+          setCharacterPose('heyden', ['left', 'down', 'up', 'right'][dir]);
+          audio.playVocal('heyden', dir, false);
+          return;
+        }
+
+        bestNote.hit = true;
+        const poseName = ['left', 'down', 'up', 'right'][dir];
+        setCharacterPose('heyden', poseName);
+        setCharacterPose('germin', 'idle');
+        audio.playVocal('heyden', dir, false);
+
+        let label = 'GOOD!';
+        let color = '#00f0ff';
+        let points = 200;
+
+        if (bestDiff <= HIT_WINDOWS.sick) {
+          label = 'SICK!';
+          color = '#ff2a85';
+          points = 350;
+          state.judgments.sick++;
+          state.health = Math.min(1, state.health + diffCfg.healthGain * 1.15);
+          state.germinBarFill = Math.max(0, Math.min(1, 1 - state.health));
+          state.flashColor = DIRS[dir]?.color || '#ff2a85';
+          state.flashAlpha = 0.14;
+        } else if (bestDiff <= HIT_WINDOWS.good) {
+          label = 'GOOD!';
+          color = '#00f0ff';
+          points = 200;
+          state.judgments.good++;
+          state.health = Math.min(1, state.health + diffCfg.healthGain * 0.75);
+          state.germinBarFill = Math.max(0, Math.min(1, 1 - state.health));
+        } else {
+          label = 'BAD';
+          color = '#ffae00';
+          points = 75;
+          state.judgments.bad++;
+          state.health = Math.max(0, state.health - diffCfg.healthDrain * 0.5);
+          state.germinBarFill = Math.max(0, Math.min(1, 1 - state.health));
+        }
+
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+        state.score += points + Math.min(250, state.combo * 10);
+
+        showJudgmentPopup(label, color, state.combo);
+        updateBattleHud();
+        checkInstantGerminBarLoss();
+      }
+
+      function handleMissedNote(note) {
+        note.missed = true;
+        if (note.owner !== 'heyden') return;
+
+        state.judgments.miss++;
+        state.combo = 0;
+        state.score = Math.max(0, state.score - 50);
+
+        const diffCfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.normal;
+        state.health = Math.max(0, state.health - diffCfg.healthDrain);
+        state.germinBarFill = Math.max(0, Math.min(1, 1 - state.health));
+        state.screenShake = 8;
+
+        setCharacterPose('heyden', 'miss');
+        audio.playVocal('heyden', note.dir, true);
+
+        showJudgmentPopup('MISS!', '#ff3b30', 0);
+        updateBattleHud();
+        checkInstantGerminBarLoss();
+      }
+
+      // =====================================================================
+      // 7. MAIN SIMULATION LOOP
+      // =====================================================================
+      let lastFrameTime = performance.now();
+
+      function update(dt) {
+        const clampedDt = Math.min(dt, 0.05);
+        const song = SONGS[state.songIndex] || SONGS[0];
+        const beatsPerSec = song.bpm / 60;
+
+        if (state.screen !== 'paused') {
+          state.beatTime += clampedDt * beatsPerSec;
+          const newBeatIndex = Math.floor(state.beatTime);
+          if (newBeatIndex !== state.beatIndex) {
+            state.beatIndex = newBeatIndex;
+            state.beatPulse = 1.0;
+          }
+        }
+
+        state.beatPulse = Math.max(0, state.beatPulse - clampedDt * 4.5);
+        state.screenShake = Math.max(0, state.screenShake - clampedDt * 28);
+        state.flashAlpha = Math.max(0, state.flashAlpha - clampedDt * 0.55);
+
+        for (let d = 0; d < 4; d++) {
+          state.receptorFlash[d] = Math.max(0, state.receptorFlash[d] - clampedDt * 5.2);
+        }
+
+        ['heyden', 'germin'].forEach((key) => {
+          const c = state[key];
+          if (state.screen !== 'paused') {
+            c.bobPhase += clampedDt * beatsPerSec * Math.PI;
+          }
+          if (c.pose !== 'idle') {
+            c.poseTime -= clampedDt;
+            if (c.poseTime <= 0) {
+              c.pose = 'idle';
+              c.poseTime = 0;
+            }
+          }
+        });
+
+        if (state.screen === 'preview' && state.previewPoseTimer > 0) {
+          state.previewPoseTimer -= clampedDt;
+          if (state.previewPoseTimer <= 0) {
+            updatePreviewCallout('Idle Groovin\' • Tap a direction below to test sing poses & synths!');
+          }
+        }
+
+        if (state.screen === 'battle') {
+          state.matchElapsed += clampedDt;
+          state.remainingTime = Math.max(0, MATCH_DURATION_SEC - state.matchElapsed);
+
+          // Germin's bot turn steadily pushes Germin's bar toward 100% (Heyden's health toward 0%)
+          if (state.activeTurn === 'germin') {
+            const diffCfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.normal;
+            state.health = Math.max(0, state.health - clampedDt * (diffCfg.healthDrain * 0.45));
+            state.germinBarFill = Math.max(0, Math.min(1, 1 - state.health));
+          }
+
+          if (checkInstantGerminBarLoss()) {
+            return;
+          }
+
+          const computedTurn = Math.floor(state.matchElapsed / TURN_DURATION_SEC) % 2 === 0 ? 'heyden' : 'germin';
+          if (computedTurn !== state.activeTurn) {
+            applyTurnState(computedTurn, true);
+          }
+
+          for (let i = 0; i < state.notes.length; i++) {
+            const n = state.notes[i];
+            if (n.hit || n.missed) continue;
+
+            if (n.owner === 'germin') {
+              if (state.matchElapsed >= n.time) {
+                handleGerminBotNote(n);
+              }
+            } else if (n.owner === 'heyden') {
+              if (state.matchElapsed - n.time > HIT_WINDOWS.miss) {
+                handleMissedNote(n);
+              }
+            }
+          }
+
+          updateBattleHud();
+
+          if (state.matchElapsed >= MATCH_DURATION_SEC) {
+            finishMatchTimeUp();
+          }
+        }
+      }
+
+      function render() {
+        const w = state.width;
+        const h = state.height;
+
+        ctx.save();
+        if (state.screenShake > 0.2) {
+          const sx = (Math.random() - 0.5) * state.screenShake * 1.4;
+          const sy = (Math.random() - 0.5) * state.screenShake * 1.4;
+          ctx.translate(sx, sy);
+        }
+
+        drawStageBackground(w, h, state.beatPulse);
+
+        const isSmall = w < 640;
+        const baseScale = isSmall ? Math.min(0.82, w / 460) : Math.min(1.22, w / 980);
+
+        const heydenX = w * (isSmall ? 0.23 : 0.24);
+        const germinX = w * (isSmall ? 0.77 : 0.76);
+        const stageFloorY = h * (isSmall ? 0.74 : 0.77);
+        let camZoom = 1.0;
+        let camPanX = 0;
+        let camPanY = 0;
+
+        if (state.screen === 'preview' && state.previewCamera === 'closeup') {
+          camZoom = 1.38;
+          if (state.previewFocus === 'heyden') {
+            camPanX = w * 0.24;
+            camPanY = -h * 0.08;
+          } else if (state.previewFocus === 'germin') {
+            camPanX = -w * 0.24;
+            camPanY = -h * 0.08;
+          } else {
+            camPanY = -h * 0.05;
+          }
+        }
+
+        ctx.save();
+        if (camZoom !== 1.0 || camPanX !== 0 || camPanY !== 0) {
+          ctx.translate(w / 2, stageFloorY);
+          ctx.scale(camZoom, camZoom);
+          ctx.translate(-w / 2 + camPanX, -stageFloorY + camPanY);
+        }
+
+        drawHeyden(ctx, heydenX, stageFloorY, baseScale, state.heyden, state.beatPulse, true);
+        drawGermin(ctx, germinX, stageFloorY, baseScale, state.germin, state.beatPulse, true);
+        ctx.restore();
+
+        if (state.screen === 'battle' || state.screen === 'paused') {
+          drawRhythmHighway();
+        }
+
+        if (state.flashAlpha > 0.01) {
+          ctx.fillStyle = state.flashColor;
+          ctx.globalAlpha = state.flashAlpha;
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.restore();
+      }
+
+      function loop(now) {
+        const dt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // =====================================================================
+      // 8. UI SYNCHRONIZATION & INPUT BINDINGS
+      // =====================================================================
+      let judgmentTimeout = null;
+      let turnBannerTimeout = null;
+
+      function formatCountdown(sec) {
+        const totalSec = Math.max(0, Math.ceil(sec));
+        const mins = Math.floor(totalSec / 60);
+        const rem = totalSec % 60;
+        return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      }
+
+      function showTurnBanner(text, color) {
+        const banner = document.getElementById('turnBannerPopup');
+        if (!banner) return;
+        banner.textContent = text;
+        banner.style.color = color;
+        banner.style.borderColor = color;
+        banner.classList.remove('hidden');
+
+        if (turnBannerTimeout) clearTimeout(turnBannerTimeout);
+        turnBannerTimeout = window.setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 1250);
+      }
+
+      function updateTurnHudBadge() {
+        const badge = document.getElementById('hudTurnBadge');
+        if (!badge) return;
+        if (state.activeTurn === 'heyden') {
+          badge.textContent = "HEYDEN'S TURN (PLAYER)";
+          badge.className = 'px-2.5 py-0.5 rounded-xl font-sans font-extrabold text-[11px] sm:text-xs uppercase tracking-wider bg-[#8be32c]/20 text-[#b4ff5c] border border-[#8be32c]/50';
+        } else {
+          badge.textContent = "GERMIN'S TURN (BOT)";
+          badge.className = 'px-2.5 py-0.5 rounded-xl font-sans font-extrabold text-[11px] sm:text-xs uppercase tracking-wider bg-[#00f0ff]/20 text-[#72f7ff] border border-[#00f0ff]/50';
+        }
+      }
+
+      function showJudgmentPopup(label, color, combo) {
+        const popup = document.getElementById('judgmentPopup');
+        const comboEl = document.getElementById('comboPopup');
+        if (!popup) return;
+
+        popup.textContent = label;
+        popup.style.color = color;
+        popup.classList.remove('hidden', 'judgment-anim');
+        void popup.offsetWidth;
+        popup.classList.add('judgment-anim');
+
+        if (comboEl) {
+          if (combo >= 3) {
+            comboEl.textContent = `${combo}x STREAK`;
+            comboEl.classList.remove('hidden');
+          } else {
+            comboEl.classList.add('hidden');
+          }
+        }
+
+        if (judgmentTimeout) clearTimeout(judgmentTimeout);
+        judgmentTimeout = window.setTimeout(() => {
+          popup.classList.add('hidden');
+          if (comboEl) comboEl.classList.add('hidden');
+        }, 540);
+      }
+
+      function updateBattleHud() {
+        document.getElementById('hudScore').textContent = state.score.toLocaleString();
+        document.getElementById('hudCombo').textContent = `${state.combo}`;
+        document.getElementById('hudTimer').textContent = formatCountdown(state.remainingTime);
+
+        const pct = Math.min(100, Math.max(0, (state.matchElapsed / MATCH_DURATION_SEC) * 100));
+        const progEl = document.getElementById('songProgressBar');
+        if (progEl) progEl.style.width = `${pct.toFixed(1)}%`;
+
+        const { sick, good, bad, miss } = state.judgments;
+        const total = sick + good + bad + miss;
+        const acc = total === 0 ? 100 : Math.max(0, Math.min(100, ((sick * 1.0 + good * 0.72 + bad * 0.35) / total) * 100));
+        document.getElementById('hudAcc').textContent = `${acc.toFixed(1)}%`;
+        const heydenPct = Math.max(0, Math.min(100, state.health * 100));
+        state.germinBarFill = Math.max(0, Math.min(1, 1 - state.health));
+        document.getElementById('heydenHealthFill').style.width = `${heydenPct.toFixed(1)}%`;
+
+        const germinPct = Math.max(0, Math.min(100, state.germinBarFill * 100));
+        const progEl = document.getElementById('songProgressBar');
+        if (progEl) {
+          progEl.style.width = `${germinPct.toFixed(1)}%`;
+        }
+
+        const hIcon = document.getElementById('heydenHealthIcon');
+        const gIcon = document.getElementById('germinHealthIcon');
+        if (hIcon && gIcon) {
+          const heydenPop = state.heyden.pose !== 'idle' ? 1.16 : (state.activeTurn === 'heyden' ? 1.08 : 0.95);
+          const germinPop = state.germin.pose !== 'idle' ? 1.16 : (state.activeTurn === 'germin' ? 1.08 : 0.95);
+          hIcon.style.transform = `scale(${heydenPop})`;
+          gIcon.style.transform = `scale(${germinPop})`;
+        }
+      }
+
+      function updatePreviewCallout(text) {
+        const el = document.getElementById('previewPoseCallout');
+        if (el) el.textContent = text;
+      }
+
+      function updateUiVisibility() {
+        const isPreview = state.screen === 'preview';
+        const isBattle = state.screen === 'battle';
+        const isPaused = state.screen === 'paused';
+        const isResults = state.screen === 'results';
+
+        document.getElementById('previewOverlay').classList.toggle('hidden', !isPreview);
+        document.getElementById('battleHud').classList.toggle('hidden', !(isBattle || isPaused));
+        document.getElementById('pauseModal').classList.toggle('hidden', !isPaused);
+        document.getElementById('resultsModal').classList.toggle('hidden', !isResults);
+
+        document.getElementById('btnTopPreview').classList.toggle('hidden', isPreview);
+        document.getElementById('btnPauseBattle').classList.toggle('hidden', !isBattle);
+
+        const badge = document.getElementById('modeBadge');
+        if (badge) {
+          badge.textContent = isPreview
+            ? 'Preview Mode'
+            : isBattle
+              ? `${SONGS[state.songIndex].title} • ${DIFFICULTIES[state.difficulty].label}`
+              : isPaused
+                ? 'Paused'
+                : 'Results';
+        }
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toastBanner');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        window.clearTimeout(toast._t);
+        toast._t = window.setTimeout(() => toast.classList.add('hidden'), 1800);
+      }
+
+      function mapKeyToDir(code) {
+        switch (code) {
+          case 'ArrowLeft':
+          case 'KeyA':
+          case 'KeyD':
+            return 0;
+          case 'ArrowDown':
+          case 'KeyS':
+          case 'KeyF':
+            return 1;
+          case 'ArrowUp':
+          case 'KeyW':
+          case 'KeyJ':
+            return 2;
+          case 'ArrowRight':
+          case 'KeyK':
+            return 3;
+          default:
+            return -1;
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          if (state.screen === 'battle' || state.screen === 'paused') {
+            togglePause();
+          }
+          return;
+        }
+
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (state.screen === 'preview' || state.screen === 'results') {
+            startBattle();
+          }
+          return;
+        }
+
+        const dir = mapKeyToDir(e.code);
+        if (dir !== -1 && !state.activeKeys.has(e.code)) {
+          state.activeKeys.add(e.code);
+          state.receptorHeld[dir] = true;
+          const pad = document.querySelector(`.touch-pad[data-dir="${dir}"]`);
+          if (pad) pad.classList.add('is-pressed');
+          handleDirectionHit(dir);
+        }
+      }, { passive: false });
+
+      window.addEventListener('keyup', (e) => {
+        state.activeKeys.delete(e.code);
+        const dir = mapKeyToDir(e.code);
+        if (dir !== -1) {
+          let stillHeld = false;
+          state.activeKeys.forEach((k) => {
+            if (mapKeyToDir(k) === dir) stillHeld = true;
+          });
+          state.receptorHeld[dir] = stillHeld;
+          if (!stillHeld) {
+            const pad = document.querySelector(`.touch-pad[data-dir="${dir}"]`);
+            if (pad) pad.classList.remove('is-pressed');
+          }
+        }
+      });
+
+      document.querySelectorAll('.touch-pad').forEach((pad) => {
+        const dir = Number(pad.dataset.dir);
+
+        pad.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          pad.classList.add('is-pressed');
+          state.receptorHeld[dir] = true;
+          handleDirectionHit(dir);
+        });
+
+        const releasePad = (e) => {
+          e.preventDefault();
+          pad.classList.remove('is-pressed');
+          state.receptorHeld[dir] = false;
+        };
+
+        pad.addEventListener('pointerup', releasePad);
+        pad.addEventListener('pointercancel', releasePad);
+        pad.addEventListener('pointerleave', releasePad);
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.screen !== 'battle') return;
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const { startX, laneWidth } = getHighwayGeometry();
+        for (let d = 0; d < 4; d++) {
+          const lx = startX + d * laneWidth;
+          if (px >= lx - laneWidth * 0.25 && px <= lx + laneWidth * 1.25) {
+            state.receptorHeld[d] = true;
+            handleDirectionHit(d);
+            window.setTimeout(() => { state.receptorHeld[d] = false; }, 110);
+            break;
+          }
+        }
+      });
+
+      document.querySelectorAll('.preview-pose-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dir = Number(btn.dataset.previewDir);
+          handleDirectionHit(dir);
+        });
+      });
+
+      document.getElementById('camWideBtn').addEventListener('click', () => {
+        state.previewCamera = 'wide';
+        state.previewFocus = 'both';
+        document.getElementById('camWideBtn').className = 'funkin-btn btn-active-pill px-2.5 py-1 text-[11px] rounded-lg';
+        document.getElementById('camZoomBtn').className = 'funkin-btn btn-secondary-funkin px-2.5 py-1 text-[11px] rounded-lg';
+        updatePreviewCallout('Wide Stage View • Both Heyden & Germin in frame');
+      });
+
+      document.getElementById('camZoomBtn').addEventListener('click', () => {
+        state.previewCamera = 'closeup';
+        document.getElementById('camZoomBtn').className = 'funkin-btn btn-active-pill px-2.5 py-1 text-[11px] rounded-lg';
+        document.getElementById('camWideBtn').className = 'funkin-btn btn-secondary-funkin px-2.5 py-1 text-[11px] rounded-lg';
+        updatePreviewCallout('Close-Up Rig View • Inspecting character details');
+      });
+
+      document.getElementById('idleResetBtn').addEventListener('click', () => {
+        setCharacterPose('heyden', 'idle');
+        setCharacterPose('germin', 'idle');
+        updatePreviewCallout('Reset to Idle Bounce');
+      });
+
+      document.getElementById('focusHeydenBtn').addEventListener('click', () => {
+        state.previewFocus = state.previewFocus === 'heyden' ? 'both' : 'heyden';
+        showToast(state.previewFocus === 'heyden' ? 'Focusing Sing Test: Heyden (Player)' : 'Focusing Sing Test: Both');
+      });
+
+      document.getElementById('focusGerminBtn').addEventListener('click', () => {
+        state.previewFocus = state.previewFocus === 'germin' ? 'both' : 'germin';
+        showToast(state.previewFocus === 'germin' ? 'Focusing Sing Test: Germin (Bot)' : 'Focusing Sing Test: Both');
+      });
+
+      function syncSongButtons() {
+        const b0 = document.getElementById('songBtn0');
+        const b1 = document.getElementById('songBtn1');
+        b0.className = `flex-1 funkin-btn ${state.songIndex === 0 ? 'btn-active-pill' : 'btn-secondary-funkin'} py-1.5 px-2.5 text-xs rounded-xl truncate`;
+        b1.className = `flex-1 funkin-btn ${state.songIndex === 1 ? 'btn-active-pill' : 'btn-secondary-funkin'} py-1.5 px-2.5 text-xs rounded-xl truncate`;
+      }
+
+      document.getElementById('songBtn0').addEventListener('click', () => {
+        state.songIndex = 0;
+        syncSongButtons();
+        audio.unlock();
+        audio.playVocal('heyden', 2, false);
+      });
+
+      document.getElementById('songBtn1').addEventListener('click', () => {
+        state.songIndex = 1;
+        syncSongButtons();
+        audio.unlock();
+        audio.playVocal('germin', 2, false);
+      });
+
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.difficulty = btn.dataset.diff;
+          document.querySelectorAll('.diff-btn').forEach((dBtn) => {
+            const active = dBtn.dataset.diff === state.difficulty;
+            dBtn.className = `diff-btn funkin-btn ${active ? 'btn-active-pill' : 'btn-secondary-funkin'} py-1 text-[11px] rounded-lg`;
+          });
+        });
+      });
+
+      document.getElementById('btnStartBattle').addEventListener('click', startBattle);
+      document.getElementById('btnPauseBattle').addEventListener('click', togglePause);
+      document.getElementById('btnResume').addEventListener('click', togglePause);
+      document.getElementById('btnRestartBattle').addEventListener('click', startBattle);
+      document.getElementById('btnPlayAgain').addEventListener('click', startBattle);
+
+      document.getElementById('btnTopPreview').addEventListener('click', enterPreviewMode);
+      document.getElementById('btnBackToPreviewFromPause').addEventListener('click', enterPreviewMode);
+      document.getElementById('btnBackToPreviewFromResults').addEventListener('click', enterPreviewMode);
+
+      document.getElementById('btnAudioToggle').addEventListener('click', () => {
+        const nextMuted = !state.muted;
+        audio.setMuted(nextMuted);
+        if (!nextMuted) audio.unlock();
+        document.getElementById('audioIcon').textContent = nextMuted ? '🔇' : '🔊';
+        document.getElementById('audioLabel').textContent = nextMuted ? 'Muted' : 'Sound On';
+        showToast(nextMuted ? 'Audio Muted' : 'Audio Enabled');
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Initialize on load
+      resizeCanvas();
+      renderHealthIcons();
+      updateUiVisibility();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
